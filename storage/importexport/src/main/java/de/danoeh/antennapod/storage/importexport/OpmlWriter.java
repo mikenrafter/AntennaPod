@@ -78,7 +78,7 @@ public class OpmlWriter {
                 }
             }
             Date published = episode.getPubDate();
-            if (published != null && published.getTime() != 0) {
+            if (published != null) {
                 xs.attribute(null, "pubDate", format.format(published));
             }
             writeAttribute(xs, "episodeUrl", episode.getLink());

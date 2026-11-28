@@ -60,7 +60,7 @@ public class PlaylistFragment extends EpisodesListFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         playlistId = requireArguments().getLong(PLAYLIST_ID);
         playlistName = requireArguments().getString(PLAYLIST_NAME);
-        View root = super.onCreateView(inflater, container, savedInstanceState);
+        final View root = super.onCreateView(inflater, container, savedInstanceState);
         toolbar.setTitle(playlistName);
         toolbar.inflateMenu(R.menu.playlist);
         updateToolbar();
@@ -159,7 +159,7 @@ public class PlaylistFragment extends EpisodesListFragment {
                             () -> setPlaylistName(name)));
         } else if (id == R.id.clear_playlist) {
             PlaylistUi.confirm(requireContext(), R.string.clear_playlist_label, R.string.clear_playlist_confirmation,
-                    () -> PlaylistUi.change(this, () -> DBWriter.clearPlaylist(playlistId), () -> {}));
+                    () -> PlaylistUi.change(this, () -> DBWriter.clearPlaylist(playlistId)));
         } else if (id == R.id.delete_playlist) {
             PlaylistUi.confirm(requireContext(), R.string.delete_playlist_label, R.string.delete_playlist_confirmation,
                     () -> PlaylistUi.change(this, () -> DBWriter.deletePlaylist(playlistId),
@@ -173,7 +173,8 @@ public class PlaylistFragment extends EpisodesListFragment {
     private void sharePlaylist() {
         Context context = requireContext().getApplicationContext();
         String name = playlistName;
-        PlaylistUi.run(this, () -> ShareUtils.writePlaylistFile(context, name, DBReader.getPlaylistEpisodes(playlistId)),
+        PlaylistUi.run(this, () -> ShareUtils.writePlaylistFile(
+                context, name, DBReader.getPlaylistEpisodes(playlistId)),
                 file -> ShareUtils.sharePlaylistFile(requireContext(), file, name), R.string.export_error_label);
     }
 
@@ -216,7 +217,7 @@ public class PlaylistFragment extends EpisodesListFragment {
         }
         long episodeId = episodes.remove(position).getId();
         listAdapter.notifyItemRemoved(position);
-        PlaylistUi.change(this, () -> DBWriter.removePlaylistEpisode(playlistId, episodeId), () -> {});
+        PlaylistUi.change(this, () -> DBWriter.removePlaylistEpisode(playlistId, episodeId));
     }
 
     private class PlaylistTouchCallback extends ItemTouchHelper.SimpleCallback {
@@ -291,8 +292,7 @@ public class PlaylistFragment extends EpisodesListFragment {
                 for (FeedItem episode : episodes) {
                     order.add(episode.getId());
                 }
-                PlaylistUi.change(PlaylistFragment.this, () -> DBWriter.reorderPlaylistEpisodes(playlistId, order),
-                        () -> {});
+                PlaylistUi.change(PlaylistFragment.this, () -> DBWriter.reorderPlaylistEpisodes(playlistId, order));
             } else {
                 loadItems();
             }

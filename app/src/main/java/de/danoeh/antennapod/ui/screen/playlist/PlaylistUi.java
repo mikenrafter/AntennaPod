@@ -48,6 +48,10 @@ final class PlaylistUi {
                 });
     }
 
+    static void change(Fragment fragment, Runnable task) {
+        change(fragment, task, null);
+    }
+
     static void change(Fragment fragment, Runnable task, Runnable onSuccess) {
         run(fragment, () -> {
             try {
@@ -56,7 +60,11 @@ final class PlaylistUi {
             } finally {
                 EventBus.getDefault().post(new Changed());
             }
-        }, ignored -> onSuccess.run(), R.string.playlist_change_error);
+        }, ignored -> {
+            if (onSuccess != null) {
+                onSuccess.run();
+            }
+        }, R.string.playlist_change_error);
     }
 
     static void editName(Context context, int title, String name, NameListener listener) {

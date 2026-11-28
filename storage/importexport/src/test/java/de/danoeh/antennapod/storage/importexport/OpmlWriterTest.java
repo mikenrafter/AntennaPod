@@ -80,7 +80,7 @@ public class OpmlWriterTest {
         FeedMedia media = new FeedMedia(full, "https://example.com/episode.mp3?file=1&ext=mp3", 1000, "audio/mpeg");
         media.setDuration(4324999);
         full.setMedia(media);
-        FeedItem sparse = new FeedItem(5, "No metadata" + (char) 1, "", null, new Date(0), FeedItem.UNPLAYED, null);
+        FeedItem sparse = new FeedItem(5, "No metadata" + (char) 1, "", null, null, FeedItem.UNPLAYED, null);
 
         StringWriter writer = new StringWriter();
         TimeZone originalZone = TimeZone.getDefault();

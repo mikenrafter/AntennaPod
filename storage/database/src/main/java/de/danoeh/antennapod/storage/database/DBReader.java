@@ -217,7 +217,15 @@ public final class DBReader {
     public static synchronized List<FeedItem> getPlaylistEpisodes(long id) {
         PodDBAdapter adapter = PodDBAdapter.getInstance().open();
         try (FeedItemCursor cursor = new FeedItemCursor(adapter.getPlaylistCursor(id))) {
-            List<FeedItem> items = extractItemlistFromCursor(cursor);
+            int publicationDateColumn = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_PUBDATE);
+            List<FeedItem> items = new ArrayList<>(cursor.getCount());
+            while (cursor.moveToNext()) {
+                FeedItem item = cursor.getFeedItem();
+                if (cursor.isNull(publicationDateColumn)) {
+                    item.setPubDate(null);
+                }
+                items.add(item);
+            }
             loadFeedDataOfFeedItemList(items);
             return items;
         } finally {

@@ -31,7 +31,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            resValue "string", "app_name", "AntennaPod Dev"
         }
         release {
             minifyEnabled true

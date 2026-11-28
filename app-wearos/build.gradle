@@ -33,13 +33,22 @@ android {
         debug {
             applicationIdSuffix ".dev"
             versionNameSuffix "-dev"
-            resValue "string", "app_name", "AntennaPod Dev"
+            resValue "string", "app_name", ":AntennaPod"
         }
         release {
             minifyEnabled true
             shrinkResources true
             signingConfig signingConfigs.releaseConfig
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg"
+        }
+        profile {
+            initWith release
+            matchingFallbacks = ["release"]
+            debuggable false
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            resValue "string", "app_name", ":AntennaPod"
         }
     }
 

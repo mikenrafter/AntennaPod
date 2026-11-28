@@ -6,6 +6,15 @@ apply from: "../../common.gradle"
 android {
     namespace "de.danoeh.antennapod.ui.common"
 
+    buildTypes {
+        profile {
+            initWith release
+            matchingFallbacks = ["release"]
+        }
+    }
+
+    sourceSets.profile.res.srcDir("src/debug/res")
+
     lint {
         disable 'VectorPath', 'ContentDescription'
     }

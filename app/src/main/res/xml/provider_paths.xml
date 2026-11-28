@@ -4,4 +4,5 @@
     <external-files-path name="external_file_storage" path="." />
     <files-path name="name" path="." />
     <root-path name="root" path="." />
+    <cache-path name="playlist_exports" path="playlist-exports/" />
 </paths>

@@ -59,6 +59,34 @@ import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
  */
 public class DBWriter {
 
+    public static long createPlaylist(String name, Set<Long> episodeIds) {
+        return PodDBAdapter.getInstance().open().playlists().createPlaylist(name, episodeIds);
+    }
+
+    public static void renamePlaylist(long id, String name) {
+        PodDBAdapter.getInstance().open().playlists().renamePlaylist(id, name);
+    }
+
+    public static void togglePlaylistEpisodes(long id, Set<Long> episodeIds) {
+        PodDBAdapter.getInstance().open().playlists().toggleEpisodes(id, episodeIds);
+    }
+
+    public static void reorderPlaylistEpisodes(long id, List<Long> orderedIds) {
+        PodDBAdapter.getInstance().open().playlists().reorderEpisodes(id, orderedIds);
+    }
+
+    public static void removePlaylistEpisode(long id, long episodeId) {
+        PodDBAdapter.getInstance().open().playlists().removeEpisode(id, episodeId);
+    }
+
+    public static void clearPlaylist(long id) {
+        PodDBAdapter.getInstance().open().playlists().clearPlaylist(id);
+    }
+
+    public static void deletePlaylist(long id) {
+        PodDBAdapter.getInstance().open().playlists().deletePlaylist(id);
+    }
+
     private static final String TAG = "DBWriter";
 
     private static final ExecutorService dbExec;

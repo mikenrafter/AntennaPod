@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 import de.danoeh.antennapod.model.feed.Chapter;
@@ -211,6 +212,25 @@ public final class DBReader {
         } finally {
             adapter.close();
         }
+    }
+
+    public static synchronized List<FeedItem> getPlaylistEpisodes(long id) {
+        PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+        try (FeedItemCursor cursor = new FeedItemCursor(adapter.getPlaylistCursor(id))) {
+            List<FeedItem> items = extractItemlistFromCursor(cursor);
+            loadFeedDataOfFeedItemList(items);
+            return items;
+        } finally {
+            adapter.close();
+        }
+    }
+
+    public static String getPlaylistName(long id) {
+        return PodDBAdapter.getInstance().open().playlists().getName(id);
+    }
+
+    public static List<Playlist> getPlaylists(Set<Long> selectedIds) {
+        return PodDBAdapter.getInstance().open().playlists().getPlaylists(selectedIds);
     }
 
     /**

@@ -162,8 +162,7 @@ public abstract class EpisodesListFragment extends Fragment
         setupLoadMoreScrollListener();
         recyclerView.addOnScrollListener(new LiftOnScrollListener(root.findViewById(R.id.appbar)));
 
-        swipeActions = new SwipeActions(this, getFragmentTag()).attachTo(recyclerView);
-        swipeActions.setFilter(getFilter());
+        setupSwipeActions();
 
         RecyclerView.ItemAnimator animator = recyclerView.getItemAnimator();
         if (animator instanceof SimpleItemAnimator) {
@@ -182,6 +181,11 @@ public abstract class EpisodesListFragment extends Fragment
                     menu.findItem(R.id.multi_select).setVisible(true);
                 }
                 MenuItemUtils.setOnClickListeners(menu, EpisodesListFragment.this::onContextItemSelected);
+            }
+
+            @Override
+            protected void afterBindViewHolder(EpisodeItemViewHolder holder, int position) {
+                bindEpisodeRow(holder);
             }
 
             @Override
@@ -236,20 +240,33 @@ public abstract class EpisodesListFragment extends Fragment
         return root;
     }
 
+    protected void setupSwipeActions() {
+        swipeActions = new SwipeActions(this, getFragmentTag()).attachTo(recyclerView);
+        swipeActions.setFilter(getFilter());
+    }
+
+    protected void bindEpisodeRow(EpisodeItemViewHolder holder) {
+    }
+
+    protected boolean supportsPagination() {
+        return true;
+    }
+
     private void performMultiSelectAction(int actionItemId) {
         EpisodeMultiSelectActionHandler handler = new EpisodeMultiSelectActionHandler(getActivity(), actionItemId);
         Completable.fromAction(
                 () -> {
-                    handler.handleAction(listAdapter.getSelectedItems());
+                    handler.handlePage(listAdapter.getSelectedItems());
                     if (listAdapter.shouldSelectLazyLoadedItems()) {
                         int applyPage = page + 1;
                         List<FeedItem> nextPage;
                         do {
                             nextPage = loadMoreData(applyPage);
-                            handler.handleAction(nextPage);
+                            handler.handlePage(nextPage);
                             applyPage++;
                         } while (nextPage.size() == EPISODES_PER_PAGE);
                     }
+                    handler.finish();
                 })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -401,14 +418,18 @@ public abstract class EpisodesListFragment extends Fragment
         if (disposable != null) {
             disposable.dispose();
         }
-        disposable = Observable.fromCallable(() -> new Pair<>(loadData(), loadTotalItemCount()))
+        disposable = Observable.fromCallable(() -> {
+            List<FeedItem> items = loadData();
+            return new Pair<>(items, supportsPagination() ? loadTotalItemCount() : items.size());
+        })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         data -> {
                             final boolean firstLoaded = episodes.isEmpty();
                             episodes = data.first;
-                            hasMoreItems = !(page == 1 && episodes.size() < EPISODES_PER_PAGE);
+                            hasMoreItems = supportsPagination()
+                                    && !(page == 1 && episodes.size() < EPISODES_PER_PAGE);
                             progressBar.setVisibility(View.GONE);
                             listAdapter.setDummyViews(0);
                             listAdapter.updateItems(episodes);

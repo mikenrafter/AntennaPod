@@ -11,12 +11,19 @@ import androidx.core.content.FileProvider;
 
 import de.danoeh.antennapod.ui.common.Converter;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.storage.importexport.OpmlWriter;
 
 /** Utility methods for sharing data */
 public class ShareUtils {
@@ -90,6 +97,29 @@ public class ShareUtils {
             }
         }
         return text;
+    }
+
+    public static File writePlaylistFile(Context context, String name, List<FeedItem> episodes) throws IOException {
+        File folder = new File(context.getCacheDir(), "playlist-exports");
+        if (!folder.mkdirs() && !folder.isDirectory()) {
+            throw new IOException("Playlist export directory could not be created");
+        }
+        File file = File.createTempFile("playlist-", ".opml", folder);
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            OpmlWriter.writePlaylist(name, episodes, writer);
+        }
+        return file;
+    }
+
+    public static void sharePlaylistFile(Context context, File file, String name) {
+        String displayName = name.replaceAll("[/\\\\]", "_") + ".opml";
+        Uri fileUri = FileProvider.getUriForFile(context, context.getString(R.string.provider_authority),
+                file, displayName);
+        new ShareCompat.IntentBuilder(context)
+                .setType("text/x-opml")
+                .addStream(fileUri)
+                .setChooserTitle(R.string.share_playlist_opml_label)
+                .startChooser();
     }
 
     public static void shareFeedItemFile(Context context, FeedMedia media) {

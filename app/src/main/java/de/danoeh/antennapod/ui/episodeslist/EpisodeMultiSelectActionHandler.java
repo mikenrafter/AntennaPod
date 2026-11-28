@@ -23,6 +23,7 @@ import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.SynchronizationSettings;
+import de.danoeh.antennapod.ui.screen.playlist.PlaylistPickerDialog;
 import de.danoeh.antennapod.ui.share.ShareDialog;
 import de.danoeh.antennapod.ui.view.LocalDeleteModal;
 
@@ -33,10 +34,25 @@ public class EpisodeMultiSelectActionHandler {
     private final Activity activity;
     private final int actionId;
     private int totalNumItems = 0;
+    private final List<FeedItem> playlistSelection = new ArrayList<>();
 
     public EpisodeMultiSelectActionHandler(Activity activity, int actionId) {
         this.activity = activity;
         this.actionId = actionId;
+    }
+
+    public void handlePage(List<FeedItem> items) {
+        if (actionId == R.id.add_to_playlist_item) {
+            playlistSelection.addAll(items);
+        } else {
+            handleAction(items);
+        }
+    }
+
+    public void finish() {
+        if (!playlistSelection.isEmpty()) {
+            handleAction(playlistSelection);
+        }
     }
 
     public void handleAction(List<FeedItem> items) {
@@ -54,6 +70,8 @@ public class EpisodeMultiSelectActionHandler {
             downloadChecked(items);
         } else if (actionId == R.id.remove_item) {
             LocalDeleteModal.showLocalFeedDeleteWarningIfNecessary(activity, items, () -> deleteChecked(items));
+        } else if (actionId == R.id.add_to_playlist_item && activity instanceof FragmentActivity) {
+            activity.runOnUiThread(() -> PlaylistPickerDialog.show((FragmentActivity) activity, items));
         } else if (actionId == R.id.add_to_favorites_item) {
             addToFavoritesChecked(items);
         } else if (actionId == R.id.remove_from_favorites_item) {

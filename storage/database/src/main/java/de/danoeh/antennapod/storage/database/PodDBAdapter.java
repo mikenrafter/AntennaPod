@@ -55,7 +55,7 @@ public class PodDBAdapter {
 
     private static final String TAG = "PodDBAdapter";
     public static final String DATABASE_NAME = "Antennapod.db";
-    public static final int VERSION = 3110000;
+    public static final int VERSION = 3130000;
 
     /**
      * Maximum number of arguments for IN-operator.
@@ -261,7 +261,9 @@ public class PodDBAdapter {
             TABLE_NAME_DOWNLOAD_LOG,
             TABLE_NAME_QUEUE,
             TABLE_NAME_SIMPLECHAPTERS,
-            TABLE_NAME_FAVORITES
+            TABLE_NAME_FAVORITES,
+            PlaylistStore.ITEMS,
+            PlaylistStore.PLAYLISTS
     };
 
     public static final String SELECT_KEY_ITEM_ID = "item_id";
@@ -1067,6 +1069,17 @@ public class PodDBAdapter {
         return db.rawQuery(query, null);
     }
 
+    Cursor getPlaylistCursor(long id) {
+        return db.rawQuery(SELECT_FEED_ITEMS_AND_MEDIA
+                + " INNER JOIN PlaylistItems ON " + TABLE_NAME_FEED_ITEMS + "." + KEY_ID + " = PlaylistItems.feeditem"
+                + " WHERE PlaylistItems.playlist = ? ORDER BY PlaylistItems.position",
+                new String[]{Long.toString(id)});
+    }
+
+    PlaylistStore playlists() {
+        return new PlaylistStore(db);
+    }
+
     public Cursor getQueueIDCursor() {
         return db.query(TABLE_NAME_QUEUE, new String[]{KEY_FEEDITEM}, null, null, null, null, KEY_ID + " ASC", null);
     }
@@ -1600,6 +1613,7 @@ public class PodDBAdapter {
             db.execSQL(CREATE_TABLE_QUEUE);
             db.execSQL(CREATE_TABLE_SIMPLECHAPTERS);
             db.execSQL(CREATE_TABLE_FAVORITES);
+            PlaylistStore.createTables(db);
 
             db.execSQL(CREATE_INDEX_FEEDITEMS_FEED);
             db.execSQL(CREATE_INDEX_FEEDITEMS_PUBDATE);

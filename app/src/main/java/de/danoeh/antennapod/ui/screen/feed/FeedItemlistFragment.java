@@ -211,16 +211,17 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
     }
 
     private void handleActionForAllSelectedItems(EpisodeMultiSelectActionHandler handler) {
-        handler.handleAction(adapter.getSelectedItems());
+        handler.handlePage(adapter.getSelectedItems());
         if (adapter.shouldSelectLazyLoadedItems()) {
             int applyPage = page + 1;
             List<FeedItem> nextPage;
             do {
                 nextPage = loadMoreData(applyPage);
-                handler.handleAction(nextPage);
+                handler.handlePage(nextPage);
                 applyPage++;
             } while (nextPage.size() == EPISODES_PER_PAGE);
         }
+        handler.finish();
     }
 
     private List<FeedItem> loadMoreData(int page) {

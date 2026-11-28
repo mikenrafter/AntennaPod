@@ -43,7 +43,7 @@ final class PlaylistStore {
                 + " SUM(CASE WHEN FeedMedia.duration > 0 THEN FeedMedia.duration ELSE 0 END), " + selected
                 + " FROM Playlists LEFT JOIN PlaylistItems ON Playlists.id = PlaylistItems.playlist"
                 + " LEFT JOIN FeedItems ON FeedItems.id = PlaylistItems.feeditem"
-                + " LEFT JOIN FeedMedia ON FeedMedia.id = FeedItems.media"
+                + " LEFT JOIN FeedMedia ON FeedMedia.feeditem = FeedItems.id"
                 + " GROUP BY Playlists.id ORDER BY Playlists.id", null)) {
             while (cursor.moveToNext()) {
                 playlists.add(new Playlist(cursor.getLong(0), cursor.getString(1), cursor.getInt(2),

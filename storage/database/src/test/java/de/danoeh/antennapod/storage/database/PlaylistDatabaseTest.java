@@ -99,6 +99,18 @@ public class PlaylistDatabaseTest {
     }
 
     @Test
+    public void playlistDurationIncludesEpisodesWithoutLegacyMediaReferences() {
+        try (SQLiteDatabase db = context.openOrCreateDatabase(PodDBAdapter.DATABASE_NAME, 0, null)) {
+            db.execSQL("UPDATE FeedItems SET media = NULL");
+        }
+        DBWriter.createPlaylist("To process", ids(41L, 19L));
+
+        Playlist summary = DBReader.getPlaylists(Collections.emptySet()).get(0);
+        assertEquals(2, summary.episodeCount);
+        assertEquals(140000L, summary.duration);
+    }
+
+    @Test
     public void reorderPersistsAndRetainsMembershipAddedAfterTheDragStarted() {
         long playlist = DBWriter.createPlaylist(" To process ", ids(41L, 19L));
         DBWriter.togglePlaylistEpisodes(playlist, ids(23L));

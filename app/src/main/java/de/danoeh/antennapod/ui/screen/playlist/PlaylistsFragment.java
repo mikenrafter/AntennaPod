@@ -74,7 +74,7 @@ public class PlaylistsFragment extends Fragment {
     }
 
     private void createPlaylist(String name) {
-        PlaylistUi.change(this, () -> DBWriter.createPlaylist(name, Collections.emptySet()), () -> { });
+        PlaylistUi.change(this, () -> DBWriter.createPlaylist(name, Collections.emptySet()), () -> {});
     }
 
     private void loadPlaylists() {

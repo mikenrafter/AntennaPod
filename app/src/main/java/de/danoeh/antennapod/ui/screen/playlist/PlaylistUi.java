@@ -4,16 +4,15 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.text.InputType;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
 
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
 
 import org.greenrobot.eventbus.EventBus;
 
@@ -22,6 +21,7 @@ import java.util.concurrent.Callable;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.ui.common.ConfirmationDialog;
+import de.danoeh.antennapod.ui.common.databinding.EditTextDialogBinding;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.functions.Consumer;
@@ -50,39 +50,39 @@ final class PlaylistUi {
 
     static void change(Fragment fragment, Runnable task, Runnable onSuccess) {
         run(fragment, () -> {
-            task.run();
-            EventBus.getDefault().post(new Changed());
-            return true;
+            try {
+                task.run();
+                return true;
+            } finally {
+                EventBus.getDefault().post(new Changed());
+            }
         }, ignored -> onSuccess.run(), R.string.playlist_change_error);
     }
 
     static void editName(Context context, int title, String name, NameListener listener) {
-        TextInputEditText input = new TextInputEditText(context);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setSingleLine(true);
-        input.setHint(R.string.playlist_name_label);
-        input.setText(name);
-        input.setSelectAllOnFocus(true);
-        FrameLayout container = new FrameLayout(context);
-        int padding = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        container.setPaddingRelative(padding, 0, padding, 0);
-        container.addView(input);
+        EditTextDialogBinding binding = EditTextDialogBinding.inflate(LayoutInflater.from(context));
+        binding.textInputLayout.setHint(context.getString(R.string.playlist_name_label));
+        binding.textInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        binding.textInput.setSingleLine(true);
+        binding.textInput.setText(name);
+        binding.textInput.setSelectAllOnFocus(true);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
-                .setView(container)
+                .setView(binding.getRoot())
                 .setNegativeButton(R.string.cancel_label, null)
                 .setPositiveButton(R.string.confirm_label, null)
                 .create();
-        input.requestFocus();
+        binding.textInput.requestFocus();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         }
         dialog.show();
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
-            String enteredName = input.getText() == null ? "" : input.getText().toString().trim();
+            String enteredName = binding.textInput.getText() == null
+                    ? "" : binding.textInput.getText().toString().trim();
             if (enteredName.isEmpty()) {
-                input.setError(context.getString(R.string.playlist_name_label));
+                binding.textInputLayout.setError(context.getString(R.string.empty_playlist_name_error));
                 return;
             }
             dialog.dismiss();

@@ -11,7 +11,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,6 +29,7 @@ import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.Playlist;
 import de.danoeh.antennapod.event.FeedItemEvent;
+import de.danoeh.antennapod.ui.common.ThemeUtils;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemViewHolder;
 import de.danoeh.antennapod.ui.episodeslist.EpisodesListFragment;
 import de.danoeh.antennapod.ui.share.ShareUtils;
@@ -42,7 +43,7 @@ public class PlaylistFragment extends EpisodesListFragment {
     private long playlistId;
     private String playlistName;
     private ItemTouchHelper touchHelper;
-    private boolean reordering;
+    private RecyclerView.ViewHolder draggedHolder;
     private boolean reorderChanged;
 
     public static PlaylistFragment newInstance(Playlist playlist) {
@@ -62,6 +63,7 @@ public class PlaylistFragment extends EpisodesListFragment {
         View root = super.onCreateView(inflater, container, savedInstanceState);
         toolbar.setTitle(playlistName);
         toolbar.inflateMenu(R.menu.playlist);
+        updateToolbar();
         emptyView.setIcon(R.drawable.ic_playlists);
         emptyView.setTitle(R.string.empty_playlist_label);
         emptyView.setMessage("");
@@ -121,7 +123,7 @@ public class PlaylistFragment extends EpisodesListFragment {
 
     @Override
     protected void loadItems() {
-        if (!reordering) {
+        if (draggedHolder == null) {
             super.loadItems();
         }
     }
@@ -157,7 +159,7 @@ public class PlaylistFragment extends EpisodesListFragment {
                             () -> setPlaylistName(name)));
         } else if (id == R.id.clear_playlist) {
             PlaylistUi.confirm(requireContext(), R.string.clear_playlist_label, R.string.clear_playlist_confirmation,
-                    () -> PlaylistUi.change(this, () -> DBWriter.clearPlaylist(playlistId), this::loadItems));
+                    () -> PlaylistUi.change(this, () -> DBWriter.clearPlaylist(playlistId), () -> {}));
         } else if (id == R.id.delete_playlist) {
             PlaylistUi.confirm(requireContext(), R.string.delete_playlist_label, R.string.delete_playlist_confirmation,
                     () -> PlaylistUi.change(this, () -> DBWriter.deletePlaylist(playlistId),
@@ -190,8 +192,7 @@ public class PlaylistFragment extends EpisodesListFragment {
             return false;
         });
         ViewCompat.replaceAccessibilityAction(holder.itemView,
-                new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                        R.id.remove_from_playlist_accessibility_action, getString(R.string.remove_from_playlist_label)),
+                new AccessibilityActionCompat(R.id.remove_from_playlist_accessibility_action, null),
                 getString(R.string.remove_from_playlist_label), (view, arguments) -> {
                     removeEpisode(holder);
                     return true;
@@ -215,7 +216,7 @@ public class PlaylistFragment extends EpisodesListFragment {
         }
         long episodeId = episodes.remove(position).getId();
         listAdapter.notifyItemRemoved(position);
-        PlaylistUi.change(this, () -> DBWriter.removePlaylistEpisode(playlistId, episodeId), this::loadItems);
+        PlaylistUi.change(this, () -> DBWriter.removePlaylistEpisode(playlistId, episodeId), () -> {});
     }
 
     private class PlaylistTouchCallback extends ItemTouchHelper.SimpleCallback {
@@ -240,7 +241,7 @@ public class PlaylistFragment extends EpisodesListFragment {
                 if (disposable != null) {
                     disposable.dispose();
                 }
-                reordering = true;
+                draggedHolder = holder;
             }
         }
 
@@ -270,6 +271,8 @@ public class PlaylistFragment extends EpisodesListFragment {
             if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
                 new RecyclerViewSwipeDecorator.Builder(canvas, list, holder, dx, dy, actionState, active)
                         .addActionIcon(R.drawable.ic_playlist_remove)
+                        .addBackgroundColor(ThemeUtils.getColorFromAttr(requireContext(), R.attr.background_elevated))
+                        .setActionIconTint(ThemeUtils.getColorFromAttr(requireContext(), R.attr.action_icon_color))
                         .create().decorate();
             }
             super.onChildDraw(canvas, list, holder, dx, dy, actionState, active);
@@ -278,10 +281,10 @@ public class PlaylistFragment extends EpisodesListFragment {
         @Override
         public void clearView(@NonNull RecyclerView list, @NonNull RecyclerView.ViewHolder holder) {
             super.clearView(list, holder);
-            if (!reordering) {
+            if (draggedHolder != holder) {
                 return;
             }
-            reordering = false;
+            draggedHolder = null;
             if (reorderChanged) {
                 reorderChanged = false;
                 List<Long> order = new ArrayList<>();
@@ -289,7 +292,7 @@ public class PlaylistFragment extends EpisodesListFragment {
                     order.add(episode.getId());
                 }
                 PlaylistUi.change(PlaylistFragment.this, () -> DBWriter.reorderPlaylistEpisodes(playlistId, order),
-                        PlaylistFragment.this::loadItems);
+                        () -> {});
             } else {
                 loadItems();
             }
